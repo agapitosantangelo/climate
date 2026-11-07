@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Climate Observatory &mdash; Italian municipalities 1951&ndash;2025</title>
+<meta name="description" content="Interactive map of temperature, precipitation and snowfall for all 7,903 Italian municipalities, 1951–2025 (ERA5-Land reanalysis), with anomalies against 1961–1990 and warming trends by elevation band and region.">
+<meta name="author" content="Agapito Emanuele Santangelo">
+<link rel="canonical" href="https://agapitosantangelo.github.io/climate/">
+<meta property="og:title" content="Climate Observatory — Italian municipalities 1951–2025">
+<meta property="og:description" content="Seventy-five years of temperature, precipitation and snowfall for 7,903 Italian municipalities, from ERA5-Land. Anomalies against 1961–1990, warming by elevation and region.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://agapitosantangelo.github.io/climate/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--bg:#fbfaf6;--paper:#fff;--ink:#1a1a1a;--ink-soft:#4a4a4a;--ink-mute:#6b6764;--rule:#d6d3cc;--rule-soft:#ece9e0;
+--accent:#1a3a6e;--accent-h:#c14b3f;--pre:#e87d72;--ok:#4f6841;--serif:"Crimson Pro",Georgia,serif;--sans:"Geist",-apple-system,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--serif);color:var(--ink);background:var(--bg);font-size:17px;line-height:1.45;display:flex;flex-direction:column;min-height:100vh}
+a{color:var(--accent)}a:hover{color:var(--accent-h)}
+header{border-bottom:1px solid var(--rule);padding:.7rem 1.2rem;display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+header h1{font-size:1.35rem;font-weight:600;margin:0;letter-spacing:-.01em}
+header h1 small{font-weight:400;color:var(--ink-mute);font-size:.95rem;margin-left:.5rem}
+header .by{font-family:var(--sans);font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-mute)}
+header .by a{text-decoration:none}
+main{flex:1;display:grid;grid-template-columns:minmax(0,7fr) minmax(320px,3fr);min-height:0}
+#mapwrap{position:relative;display:flex;flex-direction:column;min-height:60vh;border-right:1px solid var(--rule)}
+#mapbox{position:relative;flex:1;min-height:0;display:flex}
+#map{flex:1;min-height:0;background:#eef0f2}
+#varbar{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;padding:.5rem 1rem;border-top:1px solid var(--rule);background:var(--paper);font-family:var(--sans);font-size:.78rem;color:var(--ink-mute)}
+#varbar select{font:inherit;font-size:.82rem;padding:.3rem .4rem;border:1px solid var(--rule);background:var(--paper);color:var(--ink)}
+#varbar .seg{display:inline-flex;border:1px solid var(--accent)}
+#varbar .seg button{font-family:var(--sans);font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;border:0;background:var(--paper);color:var(--accent);padding:.33rem .6rem;cursor:pointer}
+#varbar .seg button.on{background:var(--accent);color:#fff}
+#yearbar{display:flex;align-items:center;gap:.9rem;padding:.45rem 1rem .35rem;border-top:1px solid var(--rule-soft);background:var(--paper);font-family:var(--sans)}
+#yearbar .year{font-family:var(--serif);font-size:1.9rem;font-weight:600;color:var(--accent);min-width:4.2rem;line-height:1}
+#yearbar input[type=range]{flex:1;accent-color:var(--accent)}
+#yearbar button{font-family:var(--sans);font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--accent);background:var(--paper);color:var(--accent);padding:.35rem .7rem;cursor:pointer}
+#yearbar button:hover{border-color:var(--accent-h);color:var(--accent-h)}
+.ticks{display:flex;justify-content:space-between;font-size:.66rem;color:var(--ink-mute);padding:0 1rem .35rem;background:var(--paper);font-family:var(--sans)}
+#legend{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.92);border:1px solid var(--rule);padding:.45rem .6rem;font-family:var(--sans);font-size:.68rem;color:var(--ink-soft);width:210px}
+#legend .bar{height:10px;border:1px solid var(--rule);margin:.3rem 0 .15rem}
+#legend .lab{display:flex;justify-content:space-between}
+#legend .nd{display:flex;align-items:center;gap:.35rem;margin-top:.3rem}
+#legend .nd i{display:inline-block;width:10px;height:10px;background:#cfcfcf;border:1px solid var(--rule)}
+#mapctl{position:absolute;top:12px;left:12px;display:flex;gap:.4rem;align-items:center;font-family:var(--sans)}
+#mapctl input{font:inherit;font-size:.85rem;padding:.4rem .6rem;border:1px solid var(--rule);background:rgba(255,255,255,.95);width:240px}
+#mapctl button{font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--rule);background:rgba(255,255,255,.95);padding:.4rem .6rem;cursor:pointer;color:var(--ink-soft)}
+.tip{position:absolute;pointer-events:none;background:rgba(26,26,26,.92);color:#fff;font-family:var(--sans);font-size:.76rem;padding:.35rem .55rem;border-radius:2px;transform:translate(12px,-50%);white-space:nowrap;display:none;z-index:5}
+.tip b{font-weight:600}
+.error-box{margin:2rem;padding:1.2rem 1.4rem;border:1px solid var(--accent-h);background:var(--paper);max-width:40ch}
+#panel{display:flex;flex-direction:column;min-height:0;background:var(--paper)}
+.tabs{display:flex;border-bottom:1px solid var(--rule);font-family:var(--sans)}
+.tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:.65rem .3rem;font-family:var(--sans);font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-mute);cursor:pointer}
+.tabs button.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab{display:none;padding:1rem 1.2rem 1.4rem;overflow:auto;flex:1}
+.tab.active{display:block}
+.tab h2{font-size:1.15rem;font-weight:600;margin:0 0 .4rem;letter-spacing:-.01em}
+.tab h3{font-size:.95rem;font-weight:600;margin:1rem 0 .3rem}
+.tab p{margin:.3rem 0 .6rem;color:var(--ink-soft);font-size:.95rem}
+.tab p.small{font-size:.82rem;color:var(--ink-mute)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.15rem .8rem;font-size:.88rem;margin:.4rem 0 .6rem}
+.kv dt{font-family:var(--sans);font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-mute);padding-top:.2rem}
+.kv dd{margin:0;color:var(--ink-soft)}
+.big{font-size:1.6rem;font-weight:600;color:var(--accent);line-height:1.1}
+.delta{font-family:var(--sans);font-size:.8rem;font-weight:500}
+.delta.up{color:var(--accent-h)}.delta.down{color:var(--accent)}
+.warn{font-family:var(--sans);font-size:.78rem;color:#b3574e;border:1px solid var(--pre);padding:.4rem .6rem;margin:.4rem 0}
+svg.chart{width:100%;height:auto;display:block;font-family:var(--sans);font-size:10px}
+svg.chart .axis{stroke:var(--rule);stroke-width:1}
+svg.chart .grid{stroke:var(--rule-soft);stroke-width:1}
+svg.chart text{fill:var(--ink-mute)}
+table.cls{width:100%;border-collapse:collapse;font-family:var(--sans);font-size:.74rem;margin:.6rem 0}
+table.cls th{text-align:right;font-weight:500;color:var(--ink-mute);border-bottom:1px solid var(--rule);padding:.25rem .3rem;font-size:.64rem;text-transform:uppercase;letter-spacing:.04em}
+table.cls th:first-child,table.cls td:first-child{text-align:left}
+table.cls td{text-align:right;padding:.28rem .3rem;border-bottom:1px solid var(--rule-soft);cursor:pointer;white-space:nowrap}
+table.cls tr.sel td{background:#f3efe2}
+table.cls tr.head td{cursor:default;font-weight:600;color:var(--ink);background:var(--bg)}
+.hint{font-family:var(--sans);font-size:.74rem;color:var(--ink-mute)}
+.cite{font-size:.84rem;background:var(--bg);border-left:3px solid var(--rule);padding:.5rem .7rem;margin:.4rem 0}
+ul.plain{padding-left:1.1rem;margin:.2rem 0 .6rem;font-size:.9rem;color:var(--ink-soft)}
+#trtable{overflow-x:auto}
+ol.rank{padding-left:1.3rem;margin:.2rem 0 .6rem;font-size:.86rem;color:var(--ink-soft);columns:2}
+footer{border-top:1px solid var(--rule);padding:.5rem 1.2rem;font-family:var(--sans);font-size:.7rem;color:var(--ink-mute)}
+@media (max-width:880px){html,body{height:auto}main{grid-template-columns:minmax(0,1fr)}#mapwrap{border-right:0;border-bottom:1px solid var(--rule)}#panel{max-height:none}.tab{overflow:visible;flex:none}table.cls{font-size:.68rem}#mapctl input{width:170px}header h1 small{display:block;margin:0}#legend{width:170px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Climate Observatory <small>Italian municipalities, 1951&ndash;2025</small></h1>
+  <div class="by">By <a href="https://agapitosantangelo.github.io/en/">Agapito E. Santangelo</a> &middot; <a href="https://agapitosantangelo.github.io/en/portfolio.html">Portfolio</a></div>
+</header>
+<main>
+  <div id="mapwrap">
+   <div id="mapbox">
+    <div id="map"></div>
+    <div id="mapctl">
+      <input id="search" list="names" placeholder="Search a municipality…" autocomplete="off" aria-label="Search a municipality">
+      <datalist id="names"></datalist>
+      <button id="reset" type="button">Reset view</button>
+    </div>
+    <div id="legend">
+      <div id="legtitle">Loading…</div>
+      <div class="bar" id="legbar"></div>
+      <div class="lab" id="leglab"></div>
+      <div class="nd"><i></i> no data</div>
+    </div>
+    <div class="tip" id="tip"></div>
+   </div>
+    <div id="varbar">
+      <label>Variable <select id="var" aria-label="Variable"></select></label>
+      <span>View <span class="seg"><button data-mode="anom" class="on" type="button">Anomaly vs 1961&ndash;1990</button><button data-mode="abs" type="button">Absolute</button></span></span>
+    </div>
+    <div id="yearbar">
+      <span class="year" id="yearlab">2025</span>
+      <input type="range" id="year" min="0" max="74" value="74" step="1" aria-label="Year">
+      <button id="play" type="button">Play</button>
+    </div>
+    <div class="ticks" id="ticks"></div>
+  </div>
+  <div id="panel">
+    <div class="tabs" role="tablist">
+      <button data-tab="map" class="active" role="tab">Map</button>
+      <button data-tab="trends" role="tab">Trends</button>
+      <button data-tab="method" role="tab">Data &amp; method</button>
+    </div>
+    <section class="tab active" id="tab-map">
+      <h2>Seventy-five years of climate, municipality by municipality</h2>
+      <p>Annual temperature, precipitation and snowfall for every Italian municipality from the ERA5-Land reanalysis, 1951&ndash;2025. The default view is the <em>anomaly</em> against the 1961&ndash;1990 reference period. Drag the slider or press play; click a municipality for its series.</p>
+      <div id="sel"><p class="hint">No municipality selected. Click the map or use the search box.</p></div>
+    </section>
+    <section class="tab" id="tab-trends">
+      <h2 id="trtitle">Trends</h2>
+      <div id="trchart"></div>
+      <div id="trread"></div>
+      <div id="trtable"></div>
+      <div id="trrank"></div>
+    </section>
+    <section class="tab" id="tab-method">
+      <h2>Data &amp; method</h2>
+      <h3>Source</h3>
+      <p><strong>ERA5-Land</strong> monthly averaged reanalysis (Copernicus Climate Change Service, ECMWF; Mu&ntilde;oz-Sabater et al. 2021, <em>Earth System Science Data</em>, 13, 4349&ndash;4383), native grid ~9&nbsp;km, 1951&ndash;2025. Monthly fields were aggregated to calendar years and to the ISTAT municipal boundaries of 1 January 2021 (7,903 municipalities) by the author in Google Earth Engine. 1950 is excluded because the series starts in February; 2026 is still running.</p>
+      <h3>Variables</h3>
+      <ul class="plain">
+        <li><strong>Mean temperature</strong>: annual mean of 2-m air temperature. <strong>Summer</strong> = June&ndash;August, <strong>winter</strong> = December&ndash;February of the same calendar year.</li>
+        <li><strong>Annual precipitation</strong>: total precipitation, mm. <strong>Snowfall</strong>: water equivalent of snowfall, mm.</li>
+        <li><strong>Anomaly</strong>: difference from the municipality&rsquo;s own 1961&ndash;1990 mean (WMO reference period), in &deg;C for temperature and in % for precipitation and snowfall. Municipalities with no snowfall in the reference period have no snowfall anomaly.</li>
+      </ul>
+      <h3>Aggregation and caveats</h3>
+      <ul class="plain">
+        <li>A reanalysis is a physical model constrained by observations, not a station record. On temperature it agrees closely with the station-based E-OBS grid (correlation 0.95 across Italian municipalities and years); on <strong>precipitation it is systematically wetter than stations</strong> by roughly 20%. Read precipitation as anomalies rather than as absolute totals.</li>
+        <li>The ~9&nbsp;km cell is larger than the median municipality (22&nbsp;km&sup2;): values describe the climate of the area around a municipality, and <strong>narrow Alpine valley floors are averaged with their slopes</strong> (Aosta or Merano come out several degrees too cold).</li>
+        <li>Coastal municipalities and small islands outside the land mask receive the nearest land cell; 23 small islands (Capri, Ischia, Procida, Lampedusa, Pantelleria, Ponza&hellip;) have no data and are shown in grey.</li>
+        <li>Aggregate series for Italy, elevation bands and regions are <strong>area-weighted</strong> means of the municipal values. Trends are ordinary least-squares slopes, expressed per decade.</li>
+        <li>Elevation bands use the municipal mean elevation from the Copernicus DEM GLO-90: lowland below 300&nbsp;m, hill 300&ndash;800&nbsp;m, mountain above 800&nbsp;m.</li>
+      </ul>
+      <h3>Processing</h3>
+      <p>Data processed by the author as part of a larger municipal geospatial database; the full pipeline is available on request. The map shows only the five annual municipal variables listed above, rounded; no other variables are published here.</p>
+      <h3>Citation</h3>
+      <div class="cite">Santangelo, A. E. (2026). <em>Climate Observatory: temperature, precipitation and snowfall of Italian municipalities, 1951&ndash;2025.</em> https://agapitosantangelo.github.io/climate/</div>
+      <h3>Licences</h3>
+      <p class="small">ERA5-Land: generated using Copernicus Climate Change Service information (2026), &copy; ECMWF, Copernicus licence. ISTAT boundaries: CC BY 4.0. Copernicus DEM: &copy; DLR e.V. 2010&ndash;2014 and &copy; Airbus Defence and Space GmbH 2014&ndash;2018, provided under COPERNICUS by the European Union and ESA. SNAI 2020 classes: Agenzia per la Coesione Territoriale. Basemap: &copy; <a href="https://openfreemap.org">OpenFreeMap</a>, &copy; OpenMapTiles, data &copy; OpenStreetMap contributors. Map built with MapLibre GL JS. App code: MIT, <a href="https://github.com/agapitosantangelo/climate">github.com/agapitosantangelo/climate</a>.</p>
+    </section>
+  </div>
+</main>
+<footer>&copy; 2026 Agapito Emanuele Santangelo &middot; Data: ERA5-Land (Copernicus C3S / ECMWF), ISTAT, Copernicus DEM, SNAI &middot; Basemap &copy; OpenFreeMap &copy; OpenMapTiles, data &copy; OpenStreetMap contributors</footer>
+<script>
+(function(){
+'use strict';
+const RAMPS={
+  tempAnom:['#2166ac','#67a9cf','#d1e5f0','#f7f7f7','#fddbc7','#ef8a62','#b2182b'],
+  wetAnom:['#8c510a','#d8b365','#f6e8c3','#f5f5f5','#c7eae5','#5ab4ac','#01665e'],
+  tempAbs:['#313695','#74add1','#e0f3f8','#fee090','#f46d43','#a50026'],
+  wetAbs:['#f7fbff','#c6dbef','#6baed6','#2171b5','#08306b'],
+  snowAbs:['#fcfbfd','#dadaeb','#9e9ac8','#6a51a3','#3f007d']};
+const TABS=['map','trends','method'];
+const WET_ALIM_MAX=100;
+const HOME={center:[12.4,42.0],zoom:5.1};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+let M,G,map,V={},B={},cur='tmean',mode='anom',yi=0,timer=null,selId=null,filter=null,bbox={},ib=[],ir=[],itr=[];
+
+function fail(e){console.error('Climate Observatory: data could not be loaded',e);
+  $('#map').innerHTML='<div class="error-box"><strong>Data could not be loaded.</strong><br>Please reload the page. If the problem persists, the data files may be temporarily unavailable.</div>';
+  for(const s of ['#yearbar','#varbar','#legend','#mapctl','#ticks'])$(s).style.display='none';}
+const getJSON=p=>fetch(p).then(r=>{if(!r.ok)throw new Error(p+' '+r.status);return r.json();});
+
+Promise.all([getJSON('data/meta.json'),getJSON('data/comuni.geojson'),getJSON('data/v_tmean.json')])
+  .then(([m,g,v])=>{M=m;G=g;V.tmean=v;init();
+    window.CLIMATE={get map(){return map},get M(){return M},get V(){return V},setYear,setVar,setMode,selectComune,showTab};}).catch(fail);
+
+function setVarData(id,data){V[id]=data;const b={};const kind=M.vars[id].kind,sc=M.vars[id].scale;
+  for(const c in data){const d=data[c];let s=0;for(const i of ib)s+=d[i];const base=s/ib.length/sc;b[c]=(kind==='wet'&&base<0.5)?null:base;}B[id]=b;}
+function val(id,c,i){const d=V[id][c];return d?d[i]/M.vars[id].scale:null;}
+function anom(id,c,i){const v=val(id,c,i),b=B[id][c];if(v==null||b==null)return null;return M.vars[id].kind==='temp'?v-b:(v-b)/b*100;}
+function fmtV(id,v,dec){const u=M.vars[id].unit;return v==null?'n/a':(M.vars[id].kind==='temp'?v.toFixed(dec==null?1:dec)+' '+u:Math.round(v).toLocaleString('en')+' '+u);}
+function fmtA(id,a){if(a==null)return 'n/a';const s=(a>=0?'+':'−')+Math.abs(a).toFixed(1);return M.vars[id].kind==='temp'?s+' °C':s+'%';}
+function alim(id){const a=M.stats[id].alim;return M.vars[id].kind==='wet'?Math.min(a,WET_ALIM_MAX):a;}
+function slopeDecade(vals,years){let n=0,sx=0,sy=0,sxx=0,sxy=0;for(let i=0;i<vals.length;i++){if(vals[i]==null)continue;const x=years[i],y=vals[i];n++;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;}
+  if(n<10)return null;return (n*sxy-sx*sy)/(n*sxx-sx*sx)*10;}
+function mean(arr,idx){let s=0,n=0;for(const i of idx){if(arr[i]!=null){s+=arr[i];n++;}}return n?s/n:null;}
+
+function init(){
+  const years=M.years;ib=years.map((y,i)=>y>=M.baseline[0]&&y<=M.baseline[1]?i:-1).filter(i=>i>=0);
+  ir=years.map((y,i)=>y>=M.recent[0]&&y<=M.recent[1]?i:-1).filter(i=>i>=0);itr=years.map((y,i)=>y>=M.trend_from?i:-1).filter(i=>i>=0);
+  setVarData('tmean',V.tmean);
+  yi=years.length-1;$('#year').max=years.length-1;$('#year').value=yi;$('#yearlab').textContent=years[yi];
+  $('#ticks').innerHTML=years.filter(y=>y%10===0||y===years[0]||y===years[years.length-1]).map(y=>`<span>${y}</span>`).join('');
+  $('#var').innerHTML=Object.keys(M.vars).map(k=>`<option value="${k}">${esc(M.vars[k].label)}</option>`).join('');
+  for(const f of G.features){let x0=180,y0=90,x1=-180,y1=-90;const walk=c=>{if(typeof c[0]==='number'){if(c[0]<x0)x0=c[0];if(c[0]>x1)x1=c[0];if(c[1]<y0)y0=c[1];if(c[1]>y1)y1=c[1];}else c.forEach(walk);};walk(f.geometry.coordinates);bbox[f.properties.id]=[x0,y0,x1,y1];}
+  // OpenFreeMap Positron: free vector basemap, no API key
+  map=new maplibregl.Map({container:'map',attributionControl:false,style:'https://tiles.openfreemap.org/styles/positron',
+    center:HOME.center,zoom:HOME.zoom,minZoom:4.5,maxZoom:11});
+  map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+  map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right');
+  map.on('load',()=>{
+    map.addSource('comuni',{type:'geojson',data:G,promoteId:'id'});
+    const firstSymbol=(map.getStyle().layers.find(l=>l.type==='symbol')||{}).id;
+    map.addLayer({id:'fill',type:'fill',source:'comuni',paint:{'fill-color':paintExpr(),
+      'fill-opacity':['case',['boolean',['feature-state','dim'],false],0.12,0.85]}},firstSymbol);
+    map.addLayer({id:'line',type:'line',source:'comuni',paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],5,0.15,9,0.8]}},firstSymbol);
+    map.addLayer({id:'sel',type:'line',source:'comuni',paint:{'line-color':'#c14b3f','line-width':2.2},filter:['==',['get','id'],'']},firstSymbol);
+    applyState();legend();
+    map.on('mousemove','fill',e=>{const f=e.features[0];const id=f.properties.id;const c=M.comuni[id];const t=$('#tip');
+      const v=V[cur][id]?val(cur,id,yi):null;
+      t.innerHTML=c&&v!=null?`<b>${esc(c.n)}</b> · ${M.bands[c.e].replace(/ \(.*\)/,'')}, ${c.h} m<br>${M.years[yi]}: ${fmtV(cur,v)} (${fmtA(cur,anom(cur,id,yi))} vs 1961–1990)`:`<b>${esc(f.properties.name)}</b><br>no data`;
+      t.style.display='block';t.style.left=e.point.x+'px';t.style.top=e.point.y+'px';map.getCanvas().style.cursor='pointer';});
+    map.on('mouseleave','fill',()=>{$('#tip').style.display='none';map.getCanvas().style.cursor='';});
+    map.on('click','fill',e=>selectComune(e.features[0].properties.id));
+  });
+  const names=Object.entries(M.comuni).map(([id,c])=>({id,n:c.n,k:norm(c.n)})).sort((a,b)=>a.n.localeCompare(b.n));
+  $('#names').innerHTML=names.map(x=>`<option value="${esc(x.n)}">`).join('');
+  $('#search').addEventListener('change',ev=>{const q=norm(ev.target.value);const hit=names.find(x=>x.k===q)||names.find(x=>x.k.startsWith(q));
+    if(!hit){$('#sel').innerHTML='<p class="hint">No municipality found.</p>';showTab('map');return;}
+    const b=bbox[hit.id];map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:60,maxZoom:10,duration:700});selectComune(hit.id);ev.target.value='';});
+  $('#reset').addEventListener('click',()=>map.flyTo(HOME));
+  $('#year').addEventListener('input',e=>setYear(+e.target.value));
+  $('#play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('#play').textContent='Play';return;}
+    $('#play').textContent='Pause';timer=setInterval(()=>setYear((yi+1)%M.years.length),600);});
+  $('#var').addEventListener('change',e=>setVar(e.target.value));
+  document.querySelectorAll('#varbar .seg button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+  document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab,true)));
+  const h=location.hash.replace('#','');if(TABS.includes(h))showTab(h);
+  window.addEventListener('hashchange',()=>{const x=location.hash.replace('#','');if(TABS.includes(x))showTab(x);});
+  buildTrends();
+}
+function norm(s){return s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();}
+function showTab(name,push){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+  document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+name));
+  if(push&&location.hash!=='#'+name)history.replaceState(null,'','#'+name);}
+
+function ramp(){const k=M.vars[cur].kind;if(mode==='anom')return k==='temp'?RAMPS.tempAnom:RAMPS.wetAnom;return k==='temp'?RAMPS.tempAbs:(cur==='snow'?RAMPS.snowAbs:RAMPS.wetAbs);}
+function range(){if(mode==='anom'){const a=alim(cur);return [-a,a];}return [M.stats[cur].lo,M.stats[cur].hi];}
+function paintExpr(){const [lo,hi]=range(),cs=ramp();const stops=cs.flatMap((c,i)=>[lo+(hi-lo)*i/(cs.length-1),c]);
+  return ['case',['==',['feature-state','v'],null],'#cfcfcf',['interpolate',['linear'],['feature-state','v'],...stops]];}
+function legend(){const [lo,hi]=range(),cs=ramp(),v=M.vars[cur];
+  $('#legtitle').textContent=mode==='anom'?`${v.label}: anomaly vs 1961–1990 (${v.kind==='temp'?'°C':'%'})`:`${v.label} (${v.unit})`;
+  $('#legbar').style.background=`linear-gradient(90deg,${cs.join(',')})`;
+  const f=x=>mode==='anom'?(x>0?'+':'')+(v.kind==='temp'?x.toFixed(1):Math.round(x)):(v.kind==='temp'?x.toFixed(0):Math.round(x).toLocaleString('en'));
+  $('#leglab').innerHTML=`<span>${f(lo)}${mode==='anom'?'':''}</span><span>${f((lo+hi)/2)}</span><span>${f(hi)}</span>`;}
+function applyState(){const d=V[cur];for(const id in M.comuni){let v=null;if(d[id]){v=mode==='anom'?anom(cur,id,yi):val(cur,id,yi);}map.setFeatureState({source:'comuni',id},{v});}}
+function setYear(i){yi=i;$('#year').value=i;$('#yearlab').textContent=M.years[i];applyState();if(selId)renderSel();}
+function setMode(m){mode=m;document.querySelectorAll('#varbar .seg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+  map.setPaintProperty('fill','fill-color',paintExpr());applyState();legend();}
+function setVar(id){if(!M.vars[id])return;const prev=cur;$('#var').value=id;
+  const go=()=>{cur=id;map.setPaintProperty('fill','fill-color',paintExpr());applyState();legend();if(selId)renderSel();buildTrends();};
+  if(V[id]){go();return;}
+  $('#legtitle').textContent='Loading…';
+  getJSON(`data/v_${id}.json`).then(v=>{setVarData(id,v);go();}).catch(e=>{console.error(e);cur=prev;$('#var').value=prev;legend();
+    $('#sel').insertAdjacentHTML('afterbegin',`<div class="warn">Could not load ${esc(M.vars[id].label)}. Please try again.</div>`);showTab('map');});}
+
+function selectComune(id){const c=M.comuni[id];if(!c)return;selId=id;map.setFilter('sel',['==',['get','id'],id]);showTab('map',true);renderSel();}
+function renderSel(){const c=M.comuni[selId],y=M.years,v=M.vars[cur];const d=V[cur][selId];
+  if(!d){$('#sel').innerHTML=`<h3 style="margin-top:.2rem">${esc(c.n)}</h3><dl class="kv"><dt>Region</dt><dd>${esc(c.r)}</dd><dt>Elevation</dt><dd>${c.h} m · ${M.bands[c.e]}</dd></dl><p class="warn">No ERA5-Land data: this municipality lies outside the land mask.</p>`;return;}
+  const s=d.map(x=>x/v.scale);const base=B[cur][selId],last=mean(s,ir);const dd=base==null||last==null?null:(v.kind==='temp'?last-base:(last-base)/base*100);
+  const sl=slopeDecade(itr.map(i=>s[i]),itr.map(i=>y[i]));
+  $('#sel').innerHTML=`<h3 style="margin-top:.2rem">${esc(c.n)}</h3>
+  <dl class="kv"><dt>Region</dt><dd>${esc(c.r)}</dd><dt>Elevation</dt><dd>${c.h} m · ${M.bands[c.e]}</dd><dt>SNAI class</dt><dd>${c.c} · ${M.classes[c.c]}</dd><dt>Population 2021</dt><dd>${c.p.toLocaleString('en')}</dd>
+  <dt>${y[yi]}</dt><dd><span class="big">${fmtV(cur,s[yi])}</span> <span class="delta ${anomClass(anom(cur,selId,yi))}">${fmtA(cur,anom(cur,selId,yi))}</span> <span class="hint">vs 1961–1990</span></dd>
+  <dt>1961&ndash;1990</dt><dd>${base==null?'no snowfall':fmtV(cur,base)}</dd>
+  <dt>2016&ndash;2025</dt><dd>${fmtV(cur,last)} <span class="delta ${anomClass(dd)}">${fmtA(cur,dd)}</span></dd>
+  <dt>Trend 1980&ndash;2025</dt><dd>${sl==null?'n/a':(sl>=0?'+':'−')+Math.abs(sl).toFixed(v.kind==='temp'?2:0)+' '+v.unit+' per decade'}</dd></dl>
+  ${seriesChart(s,base,y,v)}
+  <p class="hint">Thin line: annual value. Thick line: 10-year moving average. Dashed: 1961&ndash;1990 mean.</p>`;}
+function anomClass(a){return a==null?'':a>=0?'up':'down';}
+function seriesChart(s,base,years,v){const W=360,H=180,L=40,R=8,T=10,Bm=24;const n=years.length;
+  const ma=s.map((_,i)=>{if(i<9)return null;let t=0;for(let k=i-9;k<=i;k++)t+=s[k];return t/10;});
+  const all=s.filter(x=>x!=null);let ymin=Math.min(...all),ymax=Math.max(...all);if(base!=null){ymin=Math.min(ymin,base);ymax=Math.max(ymax,base);}
+  const pad=(ymax-ymin)*0.08||1;ymin-=pad;ymax+=pad;if(v.kind==='wet')ymin=Math.max(0,ymin);
+  const x=i=>L+(W-L-R)*i/(n-1),yy=val=>T+(H-T-Bm)*(1-(val-ymin)/(ymax-ymin));
+  let g='';const nt=4;for(let k=0;k<=nt;k++){const val=ymin+(ymax-ymin)*k/nt;g+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${yy(val)}" y2="${yy(val)}"/><text x="${L-4}" y="${yy(val)+3}" text-anchor="end">${v.kind==='temp'?val.toFixed(1):Math.round(val)}</text>`;}
+  const xt=years.map((yr,i)=>yr%10===0?`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${yr}</text>`:'').join('');
+  const path=(arr,col,w)=>`<path d="${arr.map((val,i)=>val==null?'':(i===0||arr[i-1]==null?'M':'L')+x(i).toFixed(1)+' '+yy(val).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}"/>`;
+  const bl=base==null?'':`<line x1="${L}" x2="${W-R}" y1="${yy(base)}" y2="${yy(base)}" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4 3"/>`;
+  const cursor=`<line x1="${x(yi)}" x2="${x(yi)}" y1="${T}" y2="${H-Bm}" stroke="#1a3a6e" stroke-width="1" stroke-dasharray="2 2"/><circle cx="${x(yi)}" cy="${yy(s[yi])}" r="3" fill="#c14b3f"/>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Annual series ${years[0]}–${years[n-1]}">${g}<line class="axis" x1="${L}" x2="${W-R}" y1="${H-Bm}" y2="${H-Bm}"/>${xt}${path(s,'#e0b0a9',1.1)}${path(ma,'#c14b3f',2.2)}${bl}${cursor}</svg>`;}
+
+function barChart(an,years,v){const W=360,H=150,L=36,R=8,T=8,Bm=22;const n=years.length;const lim=Math.max(...an.map(Math.abs))*1.08||1;
+  const x=i=>L+(W-L-R)*i/n,bw=(W-L-R)/n-0.6,yy=val=>T+(H-T-Bm)*(1-(val+lim)/(2*lim));
+  let g='';for(const k of [-1,-0.5,0,0.5,1]){const val=lim*k;g+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${yy(val)}" y2="${yy(val)}"/><text x="${L-4}" y="${yy(val)+3}" text-anchor="end">${(val>0?'+':'')+(v.kind==='temp'?val.toFixed(1):Math.round(val))}</text>`;}
+  const bars=an.map((a,i)=>`<rect x="${x(i).toFixed(1)}" y="${Math.min(yy(0),yy(a)).toFixed(1)}" width="${bw.toFixed(2)}" height="${Math.abs(yy(0)-yy(a)).toFixed(1)}" fill="${a>=0?'#c14b3f':'#1a3a6e'}" opacity="${i===yi?1:0.75}"/>`).join('');
+  const xt=years.map((yr,i)=>yr%10===0?`<text x="${x(i)+bw/2}" y="${H-6}" text-anchor="middle">${yr}</text>`:'').join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Italy anomaly by year">${g}<line class="axis" x1="${L}" x2="${W-R}" y1="${yy(0)}" y2="${yy(0)}"/>${bars}${xt}</svg>`;}
+
+function buildTrends(){const v=M.vars[cur],y=M.years,S=M.series[cur],Tr=M.trends[cur];const it=S.italy;const bI=mean(it,ib);
+  const an=it.map(x=>v.kind==='temp'?x-bI:(x-bI)/bI*100);
+  $('#trtitle').textContent=`${v.label}: Italy and its territories`;
+  $('#trchart').innerHTML=`<p>Italy, area-weighted anomaly vs 1961&ndash;1990, ${y[0]}&ndash;${y[y.length-1]} (${v.kind==='temp'?'°C':'%'}).</p>`+barChart(an,y,v);
+  const fd=d=>d==null?'n/a':(d>=0?'+':'−')+Math.abs(d).toFixed(v.kind==='temp'?2:0)+(v.kind==='temp'?' °C':'%');
+  const fs=s=>s==null?'n/a':(s>=0?'+':'−')+Math.abs(s).toFixed(v.kind==='temp'?2:0);
+  const fv=x=>v.kind==='temp'?x.toFixed(1):Math.round(x).toLocaleString('en');
+  const row=(type,key,label,t,n)=>`<tr data-type="${type}" data-key="${esc(key)}" class="${filter&&filter.type===type&&filter.key===key?'sel':''}"><td>${esc(label)}</td><td>${n.toLocaleString('en')}</td><td>${fv(t.base)}</td><td>${fv(t.last)}</td><td class="delta ${anomClass(t.d)}">${fd(t.d)}</td><td>${fs(t.s80)}</td></tr>`;
+  const head=`<thead><tr><th></th><th>n</th><th>1961&ndash;90</th><th>2016&ndash;25</th><th>&Delta;</th><th>/decade 1980&ndash;</th></tr></thead>`;
+  const bands=Object.keys(M.bands).map(b=>row('band',b,M.bands[b],Tr.band[b],M.counts.band[b])).join('');
+  const regs=Object.keys(Tr.region).sort((a,b)=>Tr.region[b].d-Tr.region[a].d).map(r=>row('region',r,r,Tr.region[r],M.counts.region[r])).join('');
+  $('#trtable').innerHTML=`<table class="cls">${head}<tbody><tr class="head"><td colspan="6">Italy</td></tr>${row('italy','italy','Italy',Tr.italy,Object.keys(M.comuni).length-M.nodata.length)}<tr class="head"><td colspan="6">By elevation band</td></tr>${bands}<tr class="head"><td colspan="6">By region (sorted by &Delta;)</td></tr>${regs}</tbody></table><p class="hint">Means (${v.unit}) of the two periods, their difference and the OLS trend per decade since 1980. Click a row to highlight it on the map; click again to clear.</p>`;
+  document.querySelectorAll('#trtable tr[data-type]').forEach(tr=>tr.addEventListener('click',()=>toggleFilter(tr.dataset.type,tr.dataset.key)));
+  // reading
+  const bd=Object.keys(M.bands).map(b=>[b,Tr.band[b].d]);const bmax=bd.reduce((a,b)=>Math.abs(b[1])>Math.abs(a[1])?b:a),bmin=bd.reduce((a,b)=>Math.abs(b[1])<Math.abs(a[1])?b:a);
+  const rd=Object.keys(Tr.region).map(r=>[r,Tr.region[r].d]);const rmax=rd.reduce((a,b)=>Math.abs(b[1])>Math.abs(a[1])?b:a),rmin=rd.reduce((a,b)=>Math.abs(b[1])<Math.abs(a[1])?b:a);
+  const fa=d=>v.kind==='temp'?Math.abs(d).toFixed(2)+' °C':Math.abs(d).toFixed(0)+'%';
+  const dirw=d=>d>=0?(v.kind==='temp'?'warmer':'higher'):(v.kind==='temp'?'cooler':'lower');
+  const s51=Tr.italy.s51,s80=Tr.italy.s80;
+  let read=`<p>Across Italy, ${v.label.toLowerCase()} in 2016&ndash;2025 was <strong>${fa(Tr.italy.d)} ${dirw(Tr.italy.d)}</strong> than in 1961&ndash;1990. The trend since 1980 is ${fs(s80)} ${v.unit} per decade, against ${fs(s51)} over the whole 1951&ndash;2025 period${v.kind==='temp'&&s80>s51?': the warming accelerated after 1980':''}.</p>`;
+  read+=`<p>By elevation, the largest change is in the ${M.bands[bmax[0]].toLowerCase()} (${fd(bmax[1])}) and the smallest in the ${M.bands[bmin[0]].toLowerCase()} (${fd(bmin[1])}). Among regions, ${rmax[0]} changed most (${fd(rmax[1])}) and ${rmin[0]} least (${fd(rmin[1])}).</p>`;
+  if(cur==='precip')read+=`<p class="small">ERA5-Land precipitation is wetter than station data by roughly 20%; the anomalies above are robust to that bias, the absolute totals are not.</p>`;
+  $('#trread').innerHTML=read;
+  // ranking
+  const idx=y.map((_,i)=>i);const top=v.kind==='temp'?idx.sort((a,b)=>an[b]-an[a]).slice(0,10):idx.sort((a,b)=>an[a]-an[b]).slice(0,10);
+  $('#trrank').innerHTML=`<h3>${v.kind==='temp'?'The ten warmest years':cur==='snow'?'The ten least snowy years':'The ten driest years'} (Italy)</h3><ol class="rank">${top.map(i=>`<li>${y[i]} <span class="hint">${fmtA(cur,an[i])}</span></li>`).join('')}</ol>`;}
+function toggleFilter(type,key){filter=(filter&&filter.type===type&&filter.key===key)?null:{type,key};
+  document.querySelectorAll('#trtable tr[data-type]').forEach(tr=>tr.classList.toggle('sel',!!filter&&tr.dataset.type===filter.type&&tr.dataset.key===filter.key));
+  for(const id in M.comuni){const c=M.comuni[id];let dim=false;if(filter&&filter.type==='band')dim=c.e!==filter.key;else if(filter&&filter.type==='region')dim=c.r!==filter.key;map.setFeatureState({source:'comuni',id},{dim});}}
+})();
+</script>
+</body>
+</html>
