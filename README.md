@@ -1,4 +1,4 @@
-# Climate Observatory — Italian municipalities, 1951–2025
+# Climate Observatory: Italian municipalities, 1951–2025
 
 Live: **https://agapitosantangelo.github.io/climate/**
 
@@ -8,14 +8,14 @@ reference period and warming trends by elevation band and region.
 
 ## What it shows
 
-- **Map** — five variables (mean, summer and winter temperature; annual precipitation; snowfall
+- **Map**: five variables (mean, summer and winter temperature; annual precipitation; snowfall
   water equivalent), as anomalies vs 1961–1990 or absolute values, year slider 1951–2025 with play,
   click or search for a municipality's full series (annual values, 10-year moving average,
   reference mean, trend per decade since 1980).
-- **Trends** — Italy's annual anomaly as bars, and a table of 1961–1990 vs 2016–2025 means,
+- **Trends**: Italy's annual anomaly as bars, and a table of 1961–1990 vs 2016–2025 means,
   change and trend per decade by elevation band (lowland, hill, mountain) and by region; click a
   row to highlight it on the map. The ten warmest (or driest) years.
-- **Data & method** — source, aggregation, caveats, citation and licences.
+- **Data & method**: source, aggregation, caveats, citation and licences.
 
 ## Data
 
